@@ -13,17 +13,28 @@ grouping notes into failure modes, reading until saturation), from their
 
 ## The mental model (draft)
 
+```mermaid
+flowchart TD
+  C["Cartographer<br/>the spec: PDD, SDD"] -->|SDD| A["Coding agent<br/>Claude Code + UiPath skills"]
+  A -->|calls| CLI["uip CLI"]
+  CLI -->|publishes, starts| M
+  subgraph M["Maestro: a durable workflow, on Temporal"]
+    direction LR
+    S1["agent step"] --> S2["person step<br/>Action Center"] --> S3["robot step"]
+  end
+  M -->|"automated steps = jobs"| O["Orchestrator<br/>jobs, queues, secrets, logs"]
+  O -->|runs on| R["Robot<br/>serverless container or VM"]
+  R -->|runs| G["LangGraph agent<br/>Python SDK"]
+  E["Agent Evaluations<br/>offline, on evaluation sets"] -.->|scores| G
 ```
-Cartographer (spec) ──SDD──► coding agent (Claude Code + UiPath skills, e.g. uipath-planner)
-                                  │ calls
-                                  ▼
-                               uip CLI ──publishes, starts──►
-Maestro: a durable workflow (Temporal underneath)             ≈ AWS Step Functions
-  └─ each step ─► an Orchestrator job                          ≈ a Lambda invocation
-                     └─ runs on a robot: a serverless container, or a VM on the customer's network
-                          └─ inside: a LangGraph agent (Python SDK, uipath-langchain)
-Agent Evaluations: run the same agent against evaluation sets, offline  ≈ CI tests, not part of the live run
-```
+
+| UiPath | Like |
+|---|---|
+| Maestro | AWS Step Functions, with Temporal underneath |
+| Orchestrator | the Lambda service; or Celery with RabbitMQ |
+| Robot | a Lambda container; a Celery worker |
+| Agent Evaluations | CI tests |
+
 
 - **Orchestrator is the Lambda service, not the container.** It schedules jobs and holds queues, secrets and
   logs; robots are what run. Unlike Lambda, a robot can also be a long-lived machine inside the customer's network,
