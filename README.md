@@ -28,6 +28,10 @@ Agent Evaluations: run the same agent against evaluation sets, offline  ≈ CI t
 - **Orchestrator is the Lambda service, not the container.** It schedules jobs and holds queues, secrets and
   logs; robots are what run. Unlike Lambda, a robot can also be a long-lived machine inside the customer's network,
   for desktop UI automation or systems the cloud can't reach.
+- **Orchestrator is also close to Celery with RabbitMQ:** robots are the workers, triggers are Celery beat, the
+  monitoring pages are Flower. But its queues hold business transactions (status, SLA, retries; a dispatcher adds
+  items, a performer works them) rather than broker messages, and it also does what Celery leaves to you: deploying
+  the code (packages), storing secrets (assets), managing machines, permissions and audit.
 - **The CLI deploys and starts; it doesn't run anything itself.** Triggers and Maestro also start jobs, without the
   CLI.
 - **Durability is at step boundaries.** A Maestro process survives crashes and waits for days; a robot that crashes
