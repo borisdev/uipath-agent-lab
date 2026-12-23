@@ -32,6 +32,20 @@ it follows, what happens when something goes wrong, and how it's measured. It ca
 claims review). It runs on the UiPath Platform's identity and permissions, is built on Delegate (a desktop
 assistant), and does not replace Process Mining. Pricing not published.
 
+It specs both the business process and the system, in two documents:
+
+- **PDD (Process Design Document):** the business-reviewable design. Cartographer maps how the work runs today
+  (from documents, transcripts, recordings), designs the change (the TO-BE), and writes the PDD.
+- **SDD (Solution Design Document):** generated from the PDD, "the build-ready specification that developers and
+  coding agents use to build the automation and orchestration on the UiPath platform". It walks through the main
+  architecture decisions and names the UiPath product that runs each automated or agent step, with a reason. You
+  choose **autonomously** or **interactively** (pauses at design checkpoints). It uses the `uipath-planner` skill
+  from UiPath's skills plugin; both documents can be sent to Automation Hub for the build team.
+
+Cartographer itself works like a coding agent: skills, plugins, MCP servers, hooks, and approval modes (Restricted
+access, Full access, Auto with Smart approvals). Not yet confirmed: how much field-level data flow the SDD
+specifies.
+
 ## 1. Why push an agent to UiPath at all
 
 On a laptop, a pipeline runs only when you run it, and only you can use it. On UiPath:
@@ -185,7 +199,8 @@ Stretch, only after day 7: deploy the τ²-bench agent itself as a coded agent.
 - Cartographer: [docs](https://docs.uipath.com/cartographer/standalone/latest/user-guide/),
   [CIO.com](https://cio.com/article/4226112/uipaths-new-tool-could-unlock-a-much-bigger-wave-of-automated-business-processes.html),
   [The Next Web](https://thenextweb.com/news/uipath-cartographer-daniel-dines-fusion-keynote),
-  [diginomica](https://diginomica.com/uipath-maps-missing-layer-enterprise-ai-cartographer.md)
+  [diginomica](https://diginomica.com/uipath-maps-missing-layer-enterprise-ai-cartographer.md),
+  [Generating an SDD](https://docs.uipath.com/cartographer/standalone/latest/user-guide/generating-an-sdd)
 - Maestro: [introduction](https://docs.uipath.com/maestro/automation-cloud/latest/user-guide/value-proposition),
   [Temporal as a Service](https://docs.uipath.com/maestro/automation-suite/2.2510/user-guide/temporal-as-a-service),
   [Durable Execution Service](https://docs.uipath.com/maestro/automation-suite/2.2610/user-guide/durable-execution-service.md),
