@@ -28,16 +28,30 @@ Agent Evaluations: run the same agent against evaluation sets, offline  ≈ CI t
 - **Orchestrator is the Lambda service, not the container.** It schedules jobs and holds queues, secrets and
   logs; robots are what run. Unlike Lambda, a robot can also be a long-lived machine inside the customer's network,
   for desktop UI automation or systems the cloud can't reach.
-- **Orchestrator is also close to Celery with RabbitMQ:** robots are the workers, triggers are Celery beat, the
-  monitoring pages are Flower. But its queues hold business transactions (status, SLA, retries; a dispatcher adds
-  items, a performer works them) rather than broker messages, and it also does what Celery leaves to you: deploying
-  the code (packages), storing secrets (assets), managing machines, permissions and audit.
 - **The CLI deploys and starts; it doesn't run anything itself.** Triggers and Maestro also start jobs, without the
   CLI.
 - **Durability is at step boundaries.** A Maestro process survives crashes and waits for days; a robot that crashes
   mid-job is retried, not resumed mid-step (by analogy with Temporal workflows and activities; not yet confirmed).
 - **Evals are offline, as far as seen so far:** they score the agent before a change ships, not inside each
   production run.
+
+### Orchestrator compared with Celery and RabbitMQ
+
+For running jobs, Celery with RabbitMQ is a closer fit than Lambda:
+
+| Celery and RabbitMQ | Orchestrator |
+|---|---|
+| Celery workers | robots |
+| RabbitMQ queues | queues |
+| Celery beat | triggers |
+| Flower | monitoring and logs |
+
+Two differences:
+
+- **Its queues hold business transactions, not broker messages.** Each item has a status, a deadline (SLA) and
+  retries. One process adds items (the dispatcher), another works through them (the performer).
+- **It does what Celery leaves to you:** deploying the code to the workers (packages), storing secrets (assets),
+  managing machines, permissions and audit.
 
 ## The tools to learn, in order of use
 
