@@ -11,6 +11,27 @@ possible. **The method being ported:** error analysis as taught by Hamel Husain 
 grouping notes into failure modes, reading until saturation), from their
 [evals-skills](https://github.com/ai-evals-course/evals-skills).
 
+## The tools to learn, in order of use
+
+1. **Cartographer** (built on Delegate): spec the process as a "Map of Work"
+2. **Maestro**: orchestrate agents, robots and people (BPMN, Case, Flow)
+3. **Agent Builder**: low-code agents
+4. **UiPath CLI** (`uip`)
+5. **UiPath Python SDK** (`uipath-langchain`): coded agents
+6. **Context Grounding**
+7. **Action Center**
+8. **Agent Evaluations**
+9. **Integration Service**
+10. **Orchestrator**
+11. **Solutions Management**
+
+**Cartographer** launched at FUSION 2026. It replaces the interviews, slide decks and process documents that come
+before an automation project with a governed "Map of Work": who does the work, which systems it touches, the rules
+it follows, what happens when something goes wrong, and how it's measured. It can draft the Process Design Document
+(PDD) from the confirmed future process, and it ships prebuilt maps for 100+ industry processes (e.g. healthcare
+claims review). It runs on the UiPath Platform's identity and permissions, is built on Delegate (a desktop
+assistant), and does not replace Process Mining. Pricing not published.
+
 ## 1. Why push an agent to UiPath at all
 
 On a laptop, a pipeline runs only when you run it, and only you can use it. On UiPath:
@@ -140,7 +161,8 @@ Alternatives considered:
 
 1. **Access:** tenant and licences; hello-world coded agent published and run. If Maestro or Action Center isn't
    available by the end of day 1, reshape the plan.
-2. **Spec:** the loop drawn in Maestro BPMN, model only; read the docs on building with coding agents.
+2. **Spec:** the loop mapped in Cartographer, then drawn in Maestro BPMN, model only; read the docs on building
+   with coding agents.
 3. **Data step:** τ²-bench airline runs; a coded agent reads 5 traces and stores them.
 4. **Pick step:** the picker agent (section 5).
 5. **Bench memo agent**, with the policy document.
@@ -155,11 +177,15 @@ Stretch, only after day 7: deploy the τ²-bench agent itself as a coded agent.
 ## 9. Open questions
 
 1. Which of Maestro, Agents and Action Center does the free tier include?
-2. Spec as designing the flow (Maestro BPMN, assumed) or as mapping an existing process from logs (Process Mining)?
+2. Spec: Cartographer's Map of Work first, then Maestro BPMN? How does a Cartographer map hand over to Maestro?
 3. Which LLM: UiPath's gateway or a bring-your-own key?
 
 ## Sources
 
+- Cartographer: [docs](https://docs.uipath.com/cartographer/standalone/latest/user-guide/),
+  [CIO.com](https://cio.com/article/4226112/uipaths-new-tool-could-unlock-a-much-bigger-wave-of-automated-business-processes.html),
+  [The Next Web](https://thenextweb.com/news/uipath-cartographer-daniel-dines-fusion-keynote),
+  [diginomica](https://diginomica.com/uipath-maps-missing-layer-enterprise-ai-cartographer.md)
 - Maestro: [introduction](https://docs.uipath.com/maestro/automation-cloud/latest/user-guide/value-proposition),
   [Temporal as a Service](https://docs.uipath.com/maestro/automation-suite/2.2510/user-guide/temporal-as-a-service),
   [Durable Execution Service](https://docs.uipath.com/maestro/automation-suite/2.2610/user-guide/durable-execution-service.md),
