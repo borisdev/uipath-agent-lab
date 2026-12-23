@@ -1,0 +1,184 @@
+# uipath-agent-lab
+
+Learning UiPath's agent tooling (coded agents, Maestro, Action Center, agent evaluations) in about 10 focused days,
+by porting an error-discovery loop to UiPath and running it on a public benchmark, Sierra's
+[τ²-bench](https://github.com/sierra-research/tau2-bench).
+
+*Not affiliated with UiPath. Notes from a forward-deployed engineer learning the tools; corrections welcome.*
+
+**The goal:** learn to spec a process, graph an agent workflow and deploy it on UiPath, from the CLI where
+possible. **The method being ported:** error analysis as taught by Hamel Husain and Shreya Shankar (open coding,
+grouping notes into failure modes, reading until saturation), from their
+[evals-skills](https://github.com/ai-evals-course/evals-skills).
+
+## 1. Why push an agent to UiPath at all
+
+On a laptop, a pipeline runs only when you run it, and only you can use it. On UiPath:
+
+- it runs without your laptop, on a trigger or a schedule (Orchestrator);
+- the human steps land in named people's task inboxes (Action Center), not on `localhost`;
+- secrets, logs, permissions and audit sit in one governed place;
+- long processes with several people (Maestro) stay alive for days and show where each case stands.
+
+For an FDE: customers who already run UiPath want the agent delivered inside their UiPath, governed like their
+other automations. A customer that doesn't run UiPath gives little reason to.
+
+## 2. Under the hood: Temporal
+
+Maestro runs on [Temporal](https://temporal.io/). UiPath's Automation Suite docs call the engine
+["Temporal as a Service"](https://docs.uipath.com/maestro/automation-suite/2.2510/user-guide/temporal-as-a-service),
+renamed in newer docs the
+["Durable Execution Service"](https://docs.uipath.com/maestro/automation-suite/2.2610/user-guide/durable-execution-service.md):
+"built on the open-source Temporal engine"; "you can't connect your own Temporal SDK workers to it". For
+Automation Cloud, UiPath's CEO has said UiPath hosts Temporal and its BPMN interpreter "translates into Temporal
+primitives", and the Maestro Flow page mentions "Temporal-based durable execution". Some UiPath messaging calls
+the engine UiPath-built without naming Temporal.
+
+Why it helps: it's LangGraph's checkpointer and `interrupt()` one level up. Temporal keeps the whole process
+alive, LangGraph keeps one agent's state.
+
+## 3. Where to start (day 1, from the CLI)
+
+Two CLIs overlap, which is most of the confusion: `uip` (npm `@uipath/cli`, general, GA July 2026) and `uipath`
+(from the Python SDK). The hello world exists but is scattered.
+
+1. **A tenant.** Free tier: <https://www.uipath.com/agentpath>.
+2. **The `uip` CLI:**
+   ```bash
+   npm install -g @uipath/cli      # needs Node 22+
+   uip login                       # in WSL, add --no-browser if no browser opens
+   uip login status --output table
+   uip skills install              # adds UiPath's skills to coding agents such as Claude Code
+   ```
+3. **The Python hello world** (their LangChain quick start):
+   ```bash
+   uv init hello-uipath && cd hello-uipath && uv add uipath-langchain
+   uipath new my-agent                          # scaffolds a LangGraph agent
+   uipath run agent '{"topic": "UiPath"}'       # runs locally
+   uipath pack && uipath publish                # appears in Orchestrator; then run it from the web
+   ```
+   The loop to learn: run locally, publish, run in the cloud. The quick start uses UiPath's LLM gateway, so no
+   model key. The newer form is `uip codedagent new | run | pack | publish`.
+4. **Then** an Action app for the human step, then Maestro (designed in the browser; the CLI deploys it).
+5. The SDK's samples (20+, incl. human-in-the-loop and guardrails), after the hello world works.
+
+## 4. The error-discovery loop in UiPath pieces
+
+| The loop | In UiPath |
+|---|---|
+| The whole loop, as a graph and a spec | **Maestro** process in BPMN 2.0: lanes for robot, agent, person, SME |
+| Dataset and pick (traces → cluster → score) | A **coded agent** (Python), `uip codedagent pack` / `publish` |
+| A bench memo: Claude's notes on a trace, checked against the policy | An **agent** with Context Grounding on the policy document |
+| Open coding (the person writes every note in their own words); the SME checkpoint | An **Action app**: the agent's outputs, the memo collapsed, a box for the note |
+| Grouping notes into failure modes, then the report | An agent, then a simple app or report |
+| Judging each failure mode | **Agent evaluations**: evaluation sets, LLM-judge and trajectory evaluators |
+
+## 5. The saturation loop as a LangGraph agent
+
+The one real judgment in the loop is **what the person reads next**, because novelty is relative to the failure
+modes found so far, and those change every turn. That step is an agent; the rest is a fixed workflow.
+
+```
+pick_next (agent: reads the loop's state, picks from a shortlist, says why) → bench_memo (LLM)
+→ open_code (interrupt: the person) → group (Husain and Shankar's step) → update_saturation (rules)
+→ stop? → report | back to pick_next
+```
+
+| Part of the score | Changes when | Re-score |
+|---|---|---|
+| Novelty | each new note or failure mode | every turn (LLM) |
+| Impact radius | a failure mode is found: similar traces count more | every turn (cheap) |
+| Ambiguity | the SME rules: a settled question is no longer ambiguous | on each ruling |
+| Human pain | barely: it's in the trace | once |
+
+**Guardrails:** code makes a shortlist (the formula's top 20 plus one trace per unread cluster); the agent picks
+from it and writes its reason, shown beside the bench memo; a fixed share of picks stays random; every pick and
+reason is logged; the person can override.
+
+**Holes found:**
+1. Targeted picks break the saturation estimate (Good–Turing assumes random samples): measure it on the random
+   share only.
+2. The novelty score is an unchecked LLM call that decides what people see: log it, sample-check it.
+3. The person sets the pace, not the agent: `interrupt()` and a checkpointer, or Temporal underneath.
+4. Don't re-implement Husain and Shankar's grouping loop: only the pick is new.
+5. At ~100 traces it matters little; at 100k it matters.
+6. Re-scoring every trace each turn costs too much: LLM on the shortlist, embeddings for the rest.
+
+## 6. Experiments
+
+**Claude Code (xhigh effort) against the picker agent.** A backtest can only score traces already coded, so use
+**interleaving**: merge both pickers' choices into one queue, the person doesn't know who picked which, and the
+picker whose trace yields a new failure mode gets the credit. Measure new failure modes per trace read (the main
+number), consistency (same pick twice on the same state?), cost and time per pick, and how often the person agreed
+with the pick's reason. τ²-bench's pass/fail outcomes give something a real deployment lacks: a check that the
+failure modes found are real.
+
+**Ask the SME yes/no questions when ambiguity is high.** Seconds instead of minutes; one answer can settle a whole
+cluster ("Does the policy allow this exception?"); answers are binary, which is what judges need as labels.
+Guardrails: neutral wording with the evidence shown; **Yes / No / Unsure** plus a one-line comment; a ruling is not
+an open code; a budget of about 5 questions a session, the ones that settle the most traces first. In LangGraph an
+`ask_sme` interrupt; in UiPath a three-button Action app (a good first Action app); in Claude Code its question
+tool.
+
+## 7. The example: τ²-bench
+
+An agent that must follow a written policy, with tools, tasks, a simulated customer and a pass/fail outcome per
+task (airline, retail, telecom). MIT-licensed. Check results against
+[τ²-bench Verified](https://github.com/amazon-agi/tau2-bench-verified), which fixes wrong tasks: wrong answers
+would mislead error discovery.
+
+Alternatives considered:
+
+| Benchmark | Licence | Fit |
+|---|---|---|
+| [MedAgentBench](https://github.com/stanfordmlgroup/MedAgentBench) (Stanford) | MIT | 300 clinician-written tasks in a FHIR virtual health record; no written policy, no simulated user. A second, healthcare example later. |
+| [CRMArena-Pro](https://github.com/SalesforceAIResearch/CRMArena) (Salesforce) | custom | Enterprise CRM over several turns, incl. a data-confidentiality rule; check licence and setup. |
+| [AppWorld](https://github.com/StonyBrookNLP/appworld) | Apache 2.0 | Strong state-based checks, no policy document. |
+| [WorkArena](https://github.com/ServiceNow/WorkArena) (ServiceNow) | custom | UI-driven, closest to RPA, but needs a ServiceNow instance. |
+
+## 8. Plan: 10 focused days
+
+1. **Access:** tenant and licences; hello-world coded agent published and run. If Maestro or Action Center isn't
+   available by the end of day 1, reshape the plan.
+2. **Spec:** the loop drawn in Maestro BPMN, model only; read the docs on building with coding agents.
+3. **Data step:** τ²-bench airline runs; a coded agent reads 5 traces and stores them.
+4. **Pick step:** the picker agent (section 5).
+5. **Bench memo agent**, with the policy document.
+6. **Action apps:** open coding, and the three-button SME question.
+7. **Maestro end to end** on 5 traces, with an SME task.
+8. **Grouping and report** (cut if behind).
+9. **Evals:** UiPath's agent evaluations on the picker and the memo agent; interleaving against Claude Code.
+10. **Write-up and demo:** what mapped, what didn't.
+
+Stretch, only after day 7: deploy the τ²-bench agent itself as a coded agent.
+
+## 9. Open questions
+
+1. Which of Maestro, Agents and Action Center does the free tier include?
+2. Spec as designing the flow (Maestro BPMN, assumed) or as mapping an existing process from logs (Process Mining)?
+3. Which LLM: UiPath's gateway or a bring-your-own key?
+
+## Sources
+
+- Maestro: [introduction](https://docs.uipath.com/maestro/automation-cloud/latest/user-guide/value-proposition),
+  [Temporal as a Service](https://docs.uipath.com/maestro/automation-suite/2.2510/user-guide/temporal-as-a-service),
+  [Durable Execution Service](https://docs.uipath.com/maestro/automation-suite/2.2610/user-guide/durable-execution-service.md),
+  [Maestro Flow](https://www.uipath.com/product/maestro/flow),
+  [Maestro Flow launch](https://www.uipath.com/newsroom/uipath-launches-maestro-flow),
+  [diginomica on the engine](https://diginomica.com/determinism-all-the-way-down-how-uipaths-market-bet-and-engine-beneath-it-turn-out-be-same-idea)
+- CLI: [about](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/about-uipath-cli),
+  [install](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/installing-uipath-cli),
+  [quick start](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/quickstart),
+  [uip codedagent](https://docs.uipath.com/uipath-cli/standalone/latest/user-guide/uip-codedagent)
+- Coding agents: [install and set up](https://docs.uipath.com/coding-agents/standalone/latest/user-guide/install-and-set-up),
+  [your first build](https://docs.uipath.com/coding-agents/standalone/latest/user-guide/your-first-build.md),
+  [building coded agents with coding agents](https://docs.uipath.com/agents/automation-cloud/latest/user-guide/building-coded-agents-with-coding-agents)
+- Python SDK: [LangChain quick start](https://uipath.github.io/uipath-python/langchain/quick_start),
+  [uipath-langchain](https://pypi.org/project/uipath-langchain/),
+  [LangGraph developer guide](https://docs.uipath.com/getting-started/other/latest/developer-guide/agents-langgraph),
+  [building and deploying coded agents](https://docs.uipath.com/agents/automation-cloud/latest/user-guide/building-and-deploying-coded-agents)
+- Evals and people: [agent evaluations](https://docs.uipath.com/agents/automation-cloud/latest/user-guide/agent-evaluations),
+  [agent escalations](https://docs.uipath.com/agents/automation-cloud/latest/user-guide/agent-escalations),
+  [Action Center quick start](https://docs.uipath.com/action-center/automation-cloud/latest/user-guide/quick-start-guide-for-app-actions-and-agents)
+- Benchmarks: [τ²-bench](https://github.com/sierra-research/tau2-bench),
+  [τ-bench paper](https://arxiv.org/abs/2406.12045)
