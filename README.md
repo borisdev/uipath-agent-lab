@@ -241,6 +241,97 @@ Stretch, only after day 7: deploy the τ²-bench agent itself as a coded agent.
 2. Spec: Cartographer's Map of Work first, then Maestro BPMN? How does a Cartographer map hand over to Maestro?
 3. Which LLM: UiPath's gateway or a bring-your-own key?
 
+## Glossary
+
+### The UiPath platform
+
+- **Automation Cloud:** UiPath's hosted platform. **Automation Suite:** the same platform, run by the customer on
+  their own Kubernetes.
+- **Organization, tenant:** your account, and an isolated environment inside it (e.g. dev, prod).
+- **Folder:** Orchestrator's unit of permissions; processes, queues and assets live in one.
+- **RPA (robotic process automation):** software robots that work applications the way a person would.
+- **Studio, Studio Web:** UiPath's low-code designers, desktop and browser.
+- **Robot:** what runs a job. **Unattended:** runs alone on a machine. **Attended:** works beside a person, through
+  **Assistant** (the desktop app). **Serverless:** hosted by UiPath, started for each job.
+- **Package:** a versioned bundle of an automation's code. **Process:** a package deployed to a folder, ready to run.
+- **Job:** one run of a process on a robot. **Trigger:** starts jobs on a schedule or an event.
+- **Queue, queue item (transaction):** a list of work items, each with a status, a deadline (SLA) and retries.
+  **Dispatcher:** the process that adds items. **Performer:** the process that works them.
+- **REFramework:** UiPath's standard template for robots that work through queue items.
+- **Asset:** a value or credential stored in Orchestrator.
+- **Action Center:** the inbox of tasks for people. **Action app:** a task's form. **Escalation:** an agent handing a
+  decision to a person.
+- **Agent Builder:** the low-code agent designer, in Studio Web. **Coded agent:** an agent written in code (e.g. a
+  LangGraph agent in Python) and deployed to UiPath.
+- **Context Grounding:** UiPath's retrieval (RAG): agents look things up in indexed documents.
+- **Integration Service:** connectors to other applications (Salesforce, ServiceNow, email), with event triggers.
+- **AI Trust Layer:** UiPath's governed access to LLMs (the **LLM gateway**), with model policies and audit.
+- **Solutions Management:** packages a use case's resources to move them between tenants.
+- **Automation Hub:** where automation ideas and their documents (PDD, SDD) go to the build team.
+- **Automation Ops:** governance policies, source control and CI/CD for automations.
+
+### Spec and orchestration
+
+- **Cartographer:** UiPath's tool that maps a process and writes its spec. Built on **Delegate**, UiPath's desktop
+  assistant.
+- **Map of Work:** Cartographer's governed map of a process: people, systems, rules, exceptions, measures.
+- **AS-IS, TO-BE:** how the work runs today; how it should run after the change.
+- **PDD (Process Design Document):** the business-reviewable design of the TO-BE process.
+- **SDD (Solution Design Document):** the build-ready spec for developers and coding agents: architecture, and which
+  UiPath product runs each step.
+- **Maestro:** UiPath's orchestration of agents, robots and people. **Maestro Orchestrate:** long-running processes.
+  **Maestro Automate:** workflows that finish within 24 hours.
+- **BPMN 2.0 (Business Process Model and Notation):** a standard diagram language for processes that engines can run:
+  **tasks** (steps), **events** (start, end, timers, messages), **gateways** (branches), **lanes** (who does a step).
+- **DMN (Decision Model and Notation):** a standard for decision tables, e.g. "if amount > X and region = Y, then …".
+- **Case (Maestro Case):** case management, for flexible processes full of exceptions (claims, onboarding). In preview.
+- **Flow (Maestro Flow):** a developer-first canvas for coding agents.
+- **Durable execution:** a process keeps its state across crashes, restarts and long waits.
+- **Temporal:** an open-source durable-execution engine. **Workflow:** the durable orchestration. **Activity:** a unit
+  of work it runs and retries.
+- **Temporal as a Service, Durable Execution Service:** the Temporal that UiPath hosts under Maestro.
+
+### Building
+
+- **uip:** UiPath's CLI (npm `@uipath/cli`). **uipath:** the Python SDK's own, older CLI.
+- **uipath-langchain:** the SDK package that turns a LangGraph agent into a UiPath coded agent.
+- **LangGraph:** a library for agents as a graph of steps sharing state. **Checkpointer:** saves that state between
+  steps. **interrupt():** pauses the graph for a person's input.
+- **Coding agent:** an AI that writes and runs code for you (Claude Code, Codex, Copilot).
+- **Skill:** a packaged set of instructions a coding agent loads for a task (e.g. `uipath-planner`).
+- **MCP (Model Context Protocol):** a standard way to give an AI agent tools.
+
+### Evals
+
+- **Agent Evaluations:** UiPath's evals for agents. **Evaluation set:** inputs with expected outputs. **Evaluator:**
+  the check run on each output.
+- **LLM-as-judge:** an LLM grades an output. UiPath's kinds: **semantic similarity** (same meaning as expected),
+  **faithfulness** (supported by the sources), **context precision** (retrieved the right passages).
+- **Trajectory evaluator:** an LLM grades the whole run, including the steps and tool calls, not just the answer.
+- **Deterministic evaluator:** a rule check, e.g. exact match; no LLM.
+- **Error analysis:** reading an agent's traces to find how it fails, before writing evals (Husain and Shankar).
+- **Trace:** the record of one agent run: inputs, steps, outputs.
+- **Open coding, open code:** a person's own-words note on what went wrong in one trace.
+- **Failure mode:** a group of open codes with the same cause, e.g. "the reason doesn't tell the customer what to do".
+- **Saturation:** reading more traces stops turning up new failure modes.
+- **Good–Turing estimate:** the chance the next trace shows something new: (modes seen once) / (all sightings).
+- **Bench memo:** an AI's notes on a trace for the person to read first; the person still writes the open code.
+- **Active learning:** choosing which example a person labels next, to learn the most per label.
+- **Interleaving:** comparing two rankers live by merging their picks into one list and crediting whichever's pick
+  pays off.
+- **SME (subject-matter expert):** the person whose rulings count, e.g. on what a policy means.
+- **τ²-bench:** Sierra's benchmark: an agent with tools follows a written policy while talking to a **simulated
+  user** (an LLM playing the customer). **pass^k:** the share of tasks passed in all k tries, a measure of
+  reliability.
+
+### Analogies and roles
+
+- **FDE (forward-deployed engineer):** an engineer who builds and deploys at the customer's side.
+- **AWS Lambda:** runs a function in a container started on demand. **AWS Step Functions:** a durable workflow over
+  Lambda calls.
+- **Celery:** a Python task queue: **workers** run tasks, **Celery beat** schedules them, **Flower** monitors them.
+  **RabbitMQ:** the message broker that carries the tasks.
+
 ## Sources
 
 - Cartographer: [docs](https://docs.uipath.com/cartographer/standalone/latest/user-guide/),
