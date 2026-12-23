@@ -64,19 +64,13 @@ Two differences:
 - **It does what Celery leaves to you:** deploying the code to the workers (packages), storing secrets (assets),
   managing machines, permissions and audit.
 
-## The tools to learn, in order of use
+## The tools
 
-1. **Cartographer** (built on Delegate): spec the process as a "Map of Work"
-2. **Maestro**: orchestrate agents, robots and people (BPMN, Case, Flow)
-3. **Agent Builder**: low-code agents
-4. **UiPath CLI** (`uip`)
-5. **UiPath Python SDK** (`uipath-langchain`): coded agents
-6. **Context Grounding**
-7. **Action Center**
-8. **Agent Evaluations**
-9. **Integration Service**
-10. **Orchestrator**
-11. **Solutions Management**
+**Focus:** Cartographer, Maestro, Orchestrator. **To build and test:** `uip` CLI, Python SDK, Agent Evaluations.
+All six are in the diagram above. **Later:** Agent Builder, Context Grounding, Action Center, Integration Service,
+Solutions Management.
+
+### Cartographer
 
 **Cartographer** launched at FUSION 2026. It replaces the interviews, slide decks and process documents that come
 before an automation project with a governed "Map of Work": who does the work, which systems it touches, the rules
