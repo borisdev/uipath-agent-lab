@@ -11,6 +11,30 @@ possible. **The method being ported:** error analysis as taught by Hamel Husain 
 grouping notes into failure modes, reading until saturation), from their
 [evals-skills](https://github.com/ai-evals-course/evals-skills).
 
+## The mental model (draft)
+
+```
+Cartographer (spec) ──SDD──► coding agent (Claude Code + UiPath skills, e.g. uipath-planner)
+                                  │ calls
+                                  ▼
+                               uip CLI ──publishes, starts──►
+Maestro: a durable workflow (Temporal underneath)             ≈ AWS Step Functions
+  └─ each step ─► an Orchestrator job                          ≈ a Lambda invocation
+                     └─ runs on a robot: a serverless container, or a VM on the customer's network
+                          └─ inside: a LangGraph agent (Python SDK, uipath-langchain)
+Agent Evaluations: run the same agent against evaluation sets, offline  ≈ CI tests, not part of the live run
+```
+
+- **Orchestrator is the Lambda service, not the container.** It schedules jobs and holds queues, secrets and
+  logs; robots are what run. Unlike Lambda, a robot can also be a long-lived machine inside the customer's network,
+  for desktop UI automation or systems the cloud can't reach.
+- **The CLI deploys and starts; it doesn't run anything itself.** Triggers and Maestro also start jobs, without the
+  CLI.
+- **Durability is at step boundaries.** A Maestro process survives crashes and waits for days; a robot that crashes
+  mid-job is retried, not resumed mid-step (by analogy with Temporal workflows and activities; not yet confirmed).
+- **Evals are offline, as far as seen so far:** they score the agent before a change ships, not inside each
+  production run.
+
 ## The tools to learn, in order of use
 
 1. **Cartographer** (built on Delegate): spec the process as a "Map of Work"
