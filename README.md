@@ -1,6 +1,6 @@
 # uipath-agent-lab
 
-Learning UiPath's agent tooling (coded agents, Maestro, Action Center, agent evaluations) in about 10 focused days,
+Learning UiPath's agent tooling (Cartographer, Maestro, Orchestrator, coded agents, agent evaluations) in about 10 focused days,
 by porting an error-discovery loop to UiPath and running it on a public benchmark, Sierra's
 [τ²-bench](https://github.com/sierra-research/tau2-bench).
 
